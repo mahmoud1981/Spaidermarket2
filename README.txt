@@ -1,19 +1,33 @@
-Spider Market – corrected front-end demo
+Spider Market – حزمة تأسيس الربط الفعلي
+=====================================
 
-Folder structure:
-- index.html
-- style.css
-- assets/js/app.js
+محتويات الحزمة
+- index.html: واجهة الموقع.
+- style.css: التصميم.
+- assets/js/app.js: وظائف الواجهة والتسجيل والدخول.
+- assets/js/config.js: إعدادات الربط العامة (تحتاج إلى تعبئة).
+- supabase/schema.sql: الجداول وسياسات الحماية الأساسية.
 
-IMPORTANT:
-This is a front-end demonstration. Product data is sample data. Login, registration,
-cart, and wallet are not connected to a backend and do not process real payments
-or hold real assets.
+ما تم تجهيزه في هذه المرحلة
+1) ربط واجهة التسجيل والدخول مع Supabase Auth.
+2) تسجيل العميل أو التاجر بحساب مستقل.
+3) إنشاء طلب انضمام التاجر تلقائياً في قاعدة البيانات بحالة pending.
+4) جداول أولية للملفات الشخصية والمتاجر والفئات والمنتجات والطلبات وقيود المحفظة.
+5) تفعيل Row Level Security وسياسات تمنع المستخدم العادي من اعتماد طلب التاجر أو تعديل دفتر القيود.
+6) عند عدم إعداد بيانات الخادم، لا يدّعي الموقع نجاح التسجيل ولا يحفظ بيانات وهمية.
 
-Run:
-1. Keep this folder structure unchanged.
-2. Open index.html locally, or upload all three items to the same hosting root.
-3. The website entry point is index.html.
+خطوات التفعيل المطلوبة قبل استقبال مستخدمين حقيقيين
+أ) أنشئ مشروع Supabase.
+ب) افتح SQL Editor ونفّذ الملف supabase/schema.sql كاملاً.
+ج) من Project Settings > API انسخ Project URL و anon/public key فقط.
+د) ضع القيم في assets/js/config.js مكان YOUR_SUPABASE_PROJECT_URL و YOUR_SUPABASE_ANON_KEY.
+هـ) اضبط Authentication > URL Configuration على رابط موقعك الفعلي، وأضف رابط GitHub Pages ضمن Site URL و Redirect URLs.
+و) اختبر التسجيل ببريد حقيقي، ثم تأكد من ظهور سجل في Authentication > Users وفي public.profiles. جرّب طلب تاجر وتأكد من ظهوره في public.merchant_applications بحالة pending.
 
-If deploying to GitHub Pages, upload the CONTENTS of this folder to the repository
-root (not the outer ZIP file), preserving assets/js/app.js.
+تنبيهات أمان وتشغيل
+- لا تضع service_role key في ملفات الموقع أو GitHub مطلقاً.
+- لا تفتح سياسات RLS للعامة ولا تنفذ اعتماد التجار من المتصفح.
+- لم يتم تفعيل الدفع الإلكتروني أو السحب أو حفظ الأموال أو العملات الرقمية. دفتر wallet_ledger سجل محاسبي أولي فقط، وليس محفظة أموال حقيقية.
+- إنشاء الطلبات وتحديث المخزون واحتساب العمولة يجب أن يتم عبر خادم موثوق/Edge Functions مع تحقق من السعر والمخزون والصلاحيات؛ لا تعتمد على قيم المتصفح.
+- بيانات المنتجات الحالية في الواجهة أمثلة تصميمية، وليست منتجات تجار حقيقيين. يجب ربط كتالوج قاعدة البيانات قبل فتح البيع.
+- هذه الحزمة تؤسس أول مرحلة تشغيلية، لكنها ليست تصريحاً بأن المنصة جاهزة تجارياً بعد. يلزم استكمال واختبار لوحات الإدارة والتاجر والعميل والطلبات والدفع والأمان والنسخ الاحتياطي قبل الإطلاق العام.

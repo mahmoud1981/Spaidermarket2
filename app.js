@@ -60,6 +60,15 @@
   let language = "ar";
   let activeCategory = "all";
   let cartCount = 0;
+  let accountMode = "register";
+  const config = window.SPIDER_MARKET_CONFIG || {};
+  const backendReady = !!(window.supabase && config.supabaseUrl && config.supabaseAnonKey &&
+    !config.supabaseUrl.includes("YOUR_") && !config.supabaseAnonKey.includes("YOUR_"));
+  const supabase = backendReady
+    ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      })
+    : null;
 
   function showToast(message) {
     const toast = $("#toast");
@@ -133,13 +142,67 @@
   function openDialog(mode) {
     const dialog = $("#accountDialog");
     if (!dialog) return;
-    const title = $("#dialogTitle");
+    accountMode = mode;
     const isSeller = mode === "seller";
+    const isLogin = mode === "login";
+    const title = $("#dialogTitle");
+    const password = $("#accountPassword");
+    const fullNameField = $("#fullNameField");
+    const fullNameInput = $("#fullName");
+    const merchantFields = $("#merchantFields");
+    const businessName = $("#businessName");
+    const formHint = $("#formHint");
     if (title) title.textContent = language === "ar"
-      ? (isSeller ? "إنشاء حساب تاجر (تجريبي)" : "تسجيل الدخول / إنشاء حساب")
-      : (isSeller ? "Create merchant account (demo)" : "Log in / Create account");
+      ? (isLogin ? "تسجيل الدخول" : isSeller ? "طلب انضمام تاجر" : "إنشاء حساب عميل")
+      : (isLogin ? "Log in" : isSeller ? "Merchant application" : "Create customer account");
+    if (merchantFields) merchantFields.hidden = !isSeller;
+    if (businessName) businessName.required = isSeller;
+    if (fullNameField) fullNameField.hidden = isLogin;
+    if (fullNameInput) fullNameInput.required = !isLogin;
+    if (password) password.autocomplete = isLogin ? "current-password" : "new-password";
+    if (formHint) formHint.textContent = backendReady
+      ? (language === "ar" ? "بياناتك تُرسل إلى خدمة الحسابات الآمنة. قد يُطلب تأكيد البريد الإلكتروني." : "Your details are sent to secure authentication. Email confirmation may be required.")
+      : (language === "ar" ? "الخادم غير مربوط بعد. أضف بيانات Supabase في assets/js/config.js لتفعيل التسجيل الحقيقي." : "Backend is not configured. Add Supabase credentials in assets/js/config.js.");
     if (typeof dialog.showModal === "function") dialog.showModal();
     else showToast(language === "ar" ? "المتصفح لا يدعم نافذة التسجيل." : "Your browser does not support this dialog.");
+  }
+
+  async function submitAccount(form) {
+    if (!backendReady || !supabase) {
+      showToast(language === "ar" ? "لم يتم ربط قاعدة البيانات بعد؛ لم يتم حفظ أي بيانات." : "Database is not connected; no data was saved.");
+      return;
+    }
+    const fullName = $("#fullName")?.value.trim();
+    const email = $("#emailAddress")?.value.trim();
+    const password = $("#accountPassword")?.value;
+    const isSeller = accountMode === "seller";
+    const isLogin = accountMode === "login";
+    const submit = $("#dialogSubmit");
+    if (submit) { submit.disabled = true; submit.textContent = language === "ar" ? "جارٍ التنفيذ..." : "Please wait..."; }
+    try {
+      let result;
+      if (isLogin) {
+        result = await supabase.auth.signInWithPassword({ email, password });
+      } else {
+        const metadata = { full_name: fullName, account_type: isSeller ? "merchant" : "customer" };
+        if (isSeller) {
+          metadata.business_name = $("#businessName")?.value.trim();
+          metadata.contact_phone = $("#contactPhone")?.value.trim() || "";
+        }
+        result = await supabase.auth.signUp({ email, password, options: { data: metadata } });
+      }
+      if (result.error) throw result.error;
+      const needsConfirmation = !isLogin && !result.data.session;
+      showToast(language === "ar"
+        ? (needsConfirmation ? "تم استلام التسجيل. تحقق من بريدك لتأكيد الحساب." : isSeller ? "تم إنشاء الحساب وإرسال طلب التاجر للمراجعة." : "تم إنشاء الحساب بنجاح.")
+        : (needsConfirmation ? "Registration received. Check your email to confirm." : isSeller ? "Account created; merchant application submitted." : "Account created successfully."));
+      $("#accountDialog")?.close();
+      form.reset();
+    } catch (error) {
+      showToast(language === "ar" ? `تعذر إكمال العملية: ${error.message || "خطأ غير معروف"}` : `Could not complete: ${error.message || "Unknown error"}`);
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = language === "ar" ? "متابعة" : "Continue"; }
+    }
   }
 
   document.addEventListener("click", event => {
@@ -172,11 +235,7 @@
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
-    showToast(language === "ar"
-      ? "هذه نسخة تجريبية: لم يتم إرسال البيانات أو إنشاء حساب."
-      : "Demo only: no data was sent and no account was created.");
-    $("#accountDialog")?.close();
-    form.reset();
+    submitAccount(form);
   });
 
   const year = $("#year");

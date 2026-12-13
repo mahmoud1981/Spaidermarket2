@@ -89,13 +89,19 @@
     <form method="dialog" class="dialog-card">
       <button class="close" type="button" id="closeDialogBtn" aria-label="إغلاق">×</button>
       <span class="eyebrow">SPIDER MARKET</span><h2 id="dialogTitle">إنشاء حساب</h2>
-      <label data-i18n="fullName">الاسم الكامل</label><input id="fullName" name="fullName" required autocomplete="name" placeholder="الاسم">
+      <div id="fullNameField"><label data-i18n="fullName">الاسم الكامل</label><input id="fullName" name="fullName" required autocomplete="name" placeholder="الاسم"></div>
       <label data-i18n="email">البريد الإلكتروني</label><input id="emailAddress" name="email" required type="email" autocomplete="email" placeholder="name@example.com">
-      <label data-i18n="password">كلمة المرور</label><input id="accountPassword" name="password" required type="password" minlength="8" autocomplete="new-password" placeholder="••••••••">
+      <div id="merchantFields" hidden>
+        <label for="businessName">اسم النشاط التجاري</label><input id="businessName" name="businessName" autocomplete="organization">
+        <label for="contactPhone">رقم الهاتف</label><input id="contactPhone" name="contactPhone" type="tel" autocomplete="tel">
+      </div>
+      <label data-i18n="password">كلمة المرور</label><input id="accountPassword" name="password" required type="password" minlength="8" autocomplete="current-password" placeholder="••••••••">
       <button class="primary full" id="dialogSubmit" value="submit" data-i18n="continue">متابعة</button>
-      <small data-i18n="demoForm">نموذج واجهة تجريبية؛ لا يتم إنشاء حساب فعلي.</small>
+      <small id="formHint">يتم إنشاء الحساب عبر خدمة المصادقة الآمنة بعد إعداد بيانات الخادم.</small>
     </form>
   </dialog>
-<script src="./app.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/app.js" defer></script>
 </body>
 </html>
